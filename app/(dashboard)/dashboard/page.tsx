@@ -1,6 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { Package, DollarSign, Truck, AlertTriangle } from 'lucide-react';
 import StatusBadge from '@/components/common/StatusBadge';
@@ -9,14 +9,19 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, L
 import { toast } from 'sonner';
 
 export default function DashboardPage() {
+  const queryClient = useQueryClient();
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: () => fetch('/api/dashboard/stats').then(r => r.json()),
+    refetchInterval: 5000, // Poll every 5 seconds
+    staleTime: 0,
   });
 
-  const { data: charts, isLoading: chartsLoading } = useQuery({
+  const { data: charts, isLoading: chartsLoading, dataUpdatedAt } = useQuery({
     queryKey: ['dashboard-charts'],
     queryFn: () => fetch('/api/dashboard/charts').then(r => r.json()),
+    refetchInterval: 5000, // Poll every 5 seconds
+    staleTime: 0,
   });
 
   const handleReorder = async (productId: number) => {
@@ -29,6 +34,8 @@ export default function DashboardPage() {
       const data = await res.json();
       if (data.created) {
         toast.success(`Reorder PO #${data.po_id} created successfully!`);
+        queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+        queryClient.invalidateQueries({ queryKey: ['dashboard-charts'] });
       } else {
         toast.info(data.reason || 'No reorder needed');
       }
@@ -46,6 +53,14 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold text-zinc-900">Dashboard Overview</h2>
+        <div className="flex items-center gap-2 text-xs text-zinc-400">
+          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          Live Updates: Last updated at {new Date(dataUpdatedAt).toLocaleTimeString()}
+        </div>
+      </div>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statsLoading ? (

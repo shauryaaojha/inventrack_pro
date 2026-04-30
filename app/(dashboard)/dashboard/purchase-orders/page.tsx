@@ -36,6 +36,8 @@ export default function PurchaseOrdersPage() {
       if (!res.ok) throw new Error('Failed');
       toast.success(`PO #${poId} ${status.toLowerCase()}`);
       qc.invalidateQueries({ queryKey: ['purchase-orders'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
     } catch { toast.error('Failed to update status'); }
   };
 

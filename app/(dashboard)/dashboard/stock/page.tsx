@@ -68,6 +68,8 @@ function StockContent() {
       toast.success('Stock adjusted successfully');
       setAdjustModal(false); setQuantity(''); setRemarks('');
       qc.invalidateQueries({ queryKey: ['stock'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
     } catch { toast.error('Failed to adjust stock'); }
   };
 

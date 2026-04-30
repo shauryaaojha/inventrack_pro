@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 import PageHeader from '@/components/common/PageHeader';
@@ -19,6 +19,7 @@ interface LineItem {
 
 export default function NewPurchaseOrderPage() {
   const router = useRouter();
+  const qc = useQueryClient();
   const [supplierId, setSupplierId] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [orderDate, setOrderDate] = useState(new Date().toISOString().split('T')[0]);
@@ -66,6 +67,8 @@ export default function NewPurchaseOrderPage() {
       if (!res.ok) throw new Error('Failed');
       const data = await res.json();
       toast.success(`Purchase Order #${data.id} created`);
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
       router.push('/dashboard/purchase-orders');
     } catch { toast.error('Failed to create purchase order'); }
     finally { setLoading(false); }

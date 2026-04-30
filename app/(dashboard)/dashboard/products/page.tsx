@@ -43,11 +43,24 @@ export default function ProductsPage() {
     queryFn: () => fetch('/api/categories').then(r => r.json()),
   });
 
+  const { data: warehouses = [] } = useQuery({
+    queryKey: ['warehouses'],
+    queryFn: () => fetch('/api/warehouses').then(r => r.json()),
+  });
+
   const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
   });
 
-  const openAdd = () => { setEditingProduct(null); reset({ status: 'Active' } as any); setModalOpen(true); };
+  const openAdd = () => { 
+    setEditingProduct(null); 
+    reset({ 
+      status: 'Active',
+      initial_stock: 0,
+      warehouse_id: warehouses[0]?.warehouse_id
+    } as any); 
+    setModalOpen(true); 
+  };
   const openEdit = (p: any) => {
     setEditingProduct(p);
     reset({ product_name: p.product_name, category_id: p.category_id, unit: p.unit, unit_price: p.unit_price, reorder_level: p.reorder_level, max_stock_level: p.max_stock_level, status: p.status });
@@ -63,6 +76,8 @@ export default function ProductsPage() {
       toast.success(editingProduct ? 'Product updated successfully' : 'Product added successfully');
       setModalOpen(false);
       qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
     } catch (err: any) { toast.error(err.message); }
   };
 
@@ -74,7 +89,9 @@ export default function ProductsPage() {
       toast.success('Product deleted successfully');
       setDeleteId(null);
       qc.invalidateQueries({ queryKey: ['products'] });
-    } catch { toast.error('Failed to delete product'); }
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
+    } catch (err: any) { toast.error('Failed to delete product'); }
   };
 
   return (
@@ -164,6 +181,23 @@ export default function ProductsPage() {
                 <option value="Discontinued">Discontinued</option>
               </select>
             </div>
+
+            {!editingProduct && (
+              <div className="bg-zinc-50 p-4 rounded-lg space-y-4 border border-zinc-100">
+                <h4 className="text-sm font-semibold text-zinc-900">Initial Stock Setup</h4>
+                <div>
+                  <Label>Warehouse</Label>
+                  <select {...register('warehouse_id', { valueAsNumber: true })} className="w-full border border-zinc-200 rounded-lg px-3 py-2 text-sm bg-white">
+                    <option value="">Select warehouse</option>
+                    {warehouses.map((w: any) => <option key={w.warehouse_id} value={w.warehouse_id}>{w.warehouse_name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <Label>Initial Stock Quantity</Label>
+                  <Input type="number" {...register('initial_stock', { valueAsNumber: true })} placeholder="0" />
+                </div>
+              </div>
+            )}
             <div className="flex justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>Cancel</Button>
               <Button type="submit" className="bg-emerald-600 hover:bg-emerald-500">{editingProduct ? 'Update' : 'Create'}</Button>

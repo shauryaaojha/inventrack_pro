@@ -58,7 +58,10 @@ export default function ReorderRulesPage() {
       const res = await fetch('/api/reorder-rules', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error('Failed');
       toast.success(editing ? 'Rule updated' : 'Rule created');
-      setModalOpen(false); qc.invalidateQueries({ queryKey: ['reorder-rules'] });
+      setModalOpen(false);
+      qc.invalidateQueries({ queryKey: ['reorder-rules'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
     } catch (err: any) { toast.error(err.message); }
   };
 
@@ -68,6 +71,8 @@ export default function ReorderRulesPage() {
       await fetch(`/api/reorder-rules?id=${deleteId}`, { method: 'DELETE' });
       toast.success('Rule deleted'); setDeleteId(null);
       qc.invalidateQueries({ queryKey: ['reorder-rules'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
     } catch { toast.error('Failed to delete'); }
   };
 
@@ -78,7 +83,11 @@ export default function ReorderRulesPage() {
         body: JSON.stringify({ product_id: productId }),
       });
       const data = await res.json();
-      if (data.created) toast.success(`PO #${data.po_id} created`);
+      if (data.created) {
+        toast.success(`PO #${data.po_id} created`);
+        qc.invalidateQueries({ queryKey: ['dashboard-stats'] });
+        qc.invalidateQueries({ queryKey: ['dashboard-charts'] });
+      }
       else toast.info(data.reason || 'No reorder needed');
     } catch { toast.error('Failed to trigger reorder'); }
   };

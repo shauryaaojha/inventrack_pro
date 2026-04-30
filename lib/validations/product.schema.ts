@@ -8,6 +8,8 @@ export const productSchema = z.object({
   reorder_level: z.number().nonnegative('Reorder level cannot be negative'),
   max_stock_level: z.number().positive('Max stock level must be positive'),
   status: z.enum(['Active', 'Discontinued']),
+  warehouse_id: z.number().optional(),
+  initial_stock: z.number().nonnegative().optional(),
 });
 
 export type ProductFormData = z.infer<typeof productSchema>;
